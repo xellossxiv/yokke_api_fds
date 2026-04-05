@@ -1,0 +1,61 @@
+# ======================================================
+# Application Configuration — api-yokke
+# ======================================================
+
+spring:
+  application:
+    name: api-yokke
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+# -------------------------------------------------------
+# DMS Remote API Settings
+# -------------------------------------------------------
+dms:
+  api:
+    # Replace <ip> with the actual IP or hostname of the DMS server
+    base-url: https://192.168.1.10
+    # Path is set as default in the service but can be overridden here
+    user-account-path: /dms/user/user-account
+    # Set Bearer token if the DMS API requires authentication.
+    # Leave blank for public/unauthenticated endpoints.
+    auth-token: ""
+  ssl:
+    # Set to true to skip SSL certificate validation (self-signed certs).
+    # IMPORTANT: Set to false in production and configure a proper TrustStore.
+    skip-verify: true
+
+# -------------------------------------------------------
+# DMS UAT Settings
+# -------------------------------------------------------
+dms-uat:
+  base-url: https://dmsuat.yokke.co.id
+  auth:
+    login-path: /dms/auth/login
+    username: uat5
+    password: TestAdmin123!
+  user-path: /dms/user
+
+# -------------------------------------------------------
+# Actuator
+# -------------------------------------------------------
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
+# -------------------------------------------------------
+# Logging
+# -------------------------------------------------------
+logging:
+  level:
+    root: INFO
+    com.yokke.api: DEBUG
+    org.springframework.web.client: DEBUG
