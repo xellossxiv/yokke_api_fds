@@ -1,5 +1,6 @@
 package com.yokke.api.service.impl;
 
+import com.yokke.api.dto.DmsUserListApiResponse;
 import com.yokke.api.dto.LoginRequest;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
@@ -11,7 +12,6 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -73,17 +73,21 @@ public class DmsServiceImpl implements DmsService {
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
         headers.setBearerAuth(token);
 
-        ResponseEntity<UserAccountDto[]> response = restTemplate.exchange(
-                url, HttpMethod.GET, new HttpEntity<>(headers), UserAccountDto[].class);
+        ResponseEntity<DmsUserListApiResponse> response = restTemplate.exchange(
+                url, HttpMethod.GET, new HttpEntity<>(headers), DmsUserListApiResponse.class);
 
-        UserAccountDto[] body = response.getBody();
-        if (body == null) {
+        DmsUserListApiResponse body = response.getBody();
+        if (body == null || body.getResult() == null || body.getResult().getData() == null) {
             log.warn("aggregateAccount: DMS returned an empty body");
             return Collections.emptyList();
         }
 
-        log.info("aggregateAccount: received {} user(s)", body.length);
-        return Arrays.asList(body);
+        List<UserAccountDto> users = body.getResult().getData().stream()
+                .map(raw -> raw.toUserAccountDto())
+                .toList();
+
+        log.info("aggregateAccount: received {} user(s)", users.size());
+        return users;
     }
 
     // ------------------------------------------------------------------ //

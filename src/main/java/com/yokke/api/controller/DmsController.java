@@ -1,8 +1,8 @@
 package com.yokke.api.controller;
 
+import com.yokke.api.dto.AggregateAccountResponse;
 import com.yokke.api.dto.ApiResponse;
 import com.yokke.api.dto.LoginResponse;
-import com.yokke.api.dto.UserAccountDto;
 import com.yokke.api.service.DmsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,8 +10,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * Endpoints that exercise the DMS UAT integration.
@@ -55,13 +53,9 @@ public class DmsController {
      * @return list of all user accounts from the DMS UAT server
      */
     @GetMapping("/aggregateaccount")
-    public ResponseEntity<ApiResponse<List<UserAccountDto>>> aggregateAccount() {
+    public ResponseEntity<AggregateAccountResponse> aggregateAccount() {
         log.info("Received request: GET /dms/aggregateaccount");
 
-        List<UserAccountDto> users = dmsService.aggregateAccount();
-
-        return ResponseEntity.ok(
-                ApiResponse.ok(users, "Aggregated " + users.size() + " user account(s) from DMS")
-        );
+        return ResponseEntity.ok(new AggregateAccountResponse(dmsService.aggregateAccount()));
     }
 }
