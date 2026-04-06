@@ -1,0 +1,5 @@
+target/
+.claude/
+*.class
+*.war
+*.jar

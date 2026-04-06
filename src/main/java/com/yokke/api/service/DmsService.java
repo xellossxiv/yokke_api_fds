@@ -1,5 +1,6 @@
 package com.yokke.api.service;
 
+import com.yokke.api.dto.CreateUserRequest;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
 
@@ -30,4 +31,28 @@ public interface DmsService {
      * @return list of {@link UserAccountDto} returned by the DMS server
      */
     List<UserAccountDto> aggregateAccount();
+
+    /**
+     * Obtains a fresh token then calls {@code POST /dms/user/create} to create a new user.
+     *
+     * @param request the user creation payload
+     * @return flattened {@link UserAccountDto} of the newly created user
+     */
+    UserAccountDto createUser(CreateUserRequest request);
+
+    /**
+     * Obtains a fresh token then calls {@code POST /dms/user/update} to update an existing user.
+     *
+     * @param request the user update payload
+     * @return flattened {@link UserAccountDto} of the updated user
+     */
+    UserAccountDto updateUser(CreateUserRequest request);
+
+    /**
+     * Obtains a fresh token then calls {@code GET /dms/user/detail/{userId}} to fetch a single user.
+     *
+     * @param userId the DMS user ID
+     * @return flattened {@link UserAccountDto} of the requested user
+     */
+    UserAccountDto getUserById(String userId);
 }

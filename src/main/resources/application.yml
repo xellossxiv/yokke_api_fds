@@ -38,6 +38,9 @@ dms-uat:
     username: uat5
     password: TestAdmin123!
   user-path: /dms/user
+  user-create-path: /dms/user/create
+  user-update-path: /dms/user/update
+  user-detail-path: /dms/user/detail
 
 # -------------------------------------------------------
 # Actuator
