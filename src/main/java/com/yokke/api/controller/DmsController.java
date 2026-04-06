@@ -2,12 +2,17 @@ package com.yokke.api.controller;
 
 import com.yokke.api.dto.AggregateAccountResponse;
 import com.yokke.api.dto.ApiResponse;
+import com.yokke.api.dto.CreateUserRequest;
 import com.yokke.api.dto.LoginResponse;
+import com.yokke.api.dto.UserAccountDto;
 import com.yokke.api.service.DmsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,5 +62,50 @@ public class DmsController {
         log.info("Received request: GET /dms/aggregateaccount");
 
         return ResponseEntity.ok(new AggregateAccountResponse(dmsService.aggregateAccount()));
+    }
+
+    /**
+     * 1. Calls {@code POST /dms/auth/login} to obtain a bearer token.
+     * 2. Calls {@code POST /dms/user/create} with that token to create a new user.
+     *
+     * @param request the user creation payload
+     * @return the newly created user account (flattened)
+     */
+    @PostMapping("/createuser")
+    public ResponseEntity<ApiResponse<UserAccountDto>> createUser(@RequestBody CreateUserRequest request) {
+        log.info("Received request: POST /dms/createuser");
+
+        UserAccountDto result = dmsService.createUser(request);
+        return ResponseEntity.ok(ApiResponse.ok(result, "User created successfully"));
+    }
+
+    /**
+     * 1. Calls {@code POST /dms/auth/login} to obtain a bearer token.
+     * 2. Calls {@code POST /dms/user/update} with that token to update an existing user.
+     *
+     * @param request the user update payload
+     * @return the updated user account (flattened)
+     */
+    @PostMapping("/updateuser")
+    public ResponseEntity<ApiResponse<UserAccountDto>> updateUser(@RequestBody CreateUserRequest request) {
+        log.info("Received request: POST /dms/updateuser");
+
+        UserAccountDto result = dmsService.updateUser(request);
+        return ResponseEntity.ok(ApiResponse.ok(result, "User updated successfully"));
+    }
+
+    /**
+     * 1. Calls {@code POST /dms/auth/login} to obtain a bearer token.
+     * 2. Calls {@code GET /dms/user/detail/{userId}} with that token to fetch a single user.
+     *
+     * @param userId the DMS user ID
+     * @return the user account (flattened)
+     */
+    @GetMapping("/user/detail/{userId}")
+    public ResponseEntity<ApiResponse<UserAccountDto>> getUserById(@PathVariable String userId) {
+        log.info("Received request: GET /dms/user/detail/{}", userId);
+
+        UserAccountDto result = dmsService.getUserById(userId);
+        return ResponseEntity.ok(ApiResponse.ok(result, "User retrieved successfully"));
     }
 }

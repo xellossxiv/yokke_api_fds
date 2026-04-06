@@ -1,0 +1,79 @@
+package com.yokke.api.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Raw response from GET /dms/user/detail/{userId} on the DMS UAT server.
+ */
+@Data
+@NoArgsConstructor
+@JsonIgnoreProperties(ignoreUnknown = true)
+public class DmsUserDetailApiResponse {
+
+    @JsonProperty("message")
+    private String message;
+
+    @JsonProperty("success")
+    private boolean success;
+
+    @JsonProperty("result")
+    private Result result;
+
+    /** Converts the nested result to the flattened {@link UserAccountDto}. */
+    public UserAccountDto toUserAccountDto() {
+        if (result == null) return null;
+        return UserAccountDto.builder()
+                .id(result.getId())
+                .username(result.getUsername())
+                .name(result.getName())
+                .userEmail(result.getUserEmail())
+                .status(result.getStatus() != null ? result.getStatus().getName() : null)
+                .role(result.getRole() != null ? result.getRole().getName() : null)
+                .group(result.getGroup() != null ? result.getGroup().getName() : null)
+                .dept(result.getDept() != null ? result.getDept().getName() : null)
+                .build();
+    }
+
+    @Data
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Result {
+
+        @JsonProperty("id")
+        private String id;
+
+        @JsonProperty("username")
+        private String username;
+
+        @JsonProperty("name")
+        private String name;
+
+        @JsonProperty("userEmail")
+        private String userEmail;
+
+        @JsonProperty("status")
+        private NamedRef status;
+
+        @JsonProperty("role")
+        private NamedRef role;
+
+        @JsonProperty("group")
+        private NamedRef group;
+
+        @JsonProperty("dept")
+        private NamedRef dept;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class NamedRef {
+        @JsonProperty("id")
+        private String id;
+        @JsonProperty("name")
+        private String name;
+    }
+}

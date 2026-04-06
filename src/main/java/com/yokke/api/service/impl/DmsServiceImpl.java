@@ -1,5 +1,8 @@
 package com.yokke.api.service.impl;
 
+import com.yokke.api.dto.CreateUserRequest;
+import com.yokke.api.dto.DmsCreateUserApiResponse;
+import com.yokke.api.dto.DmsUserDetailApiResponse;
 import com.yokke.api.dto.DmsUserListApiResponse;
 import com.yokke.api.dto.LoginRequest;
 import com.yokke.api.dto.LoginResponse;
@@ -43,6 +46,15 @@ public class DmsServiceImpl implements DmsService {
 
     @Value("${dms-uat.user-path}")
     private String userPath;
+
+    @Value("${dms-uat.user-create-path}")
+    private String userCreatePath;
+
+    @Value("${dms-uat.user-update-path}")
+    private String userUpdatePath;
+
+    @Value("${dms-uat.user-detail-path}")
+    private String userDetailPath;
 
     // ------------------------------------------------------------------ //
 
@@ -88,6 +100,83 @@ public class DmsServiceImpl implements DmsService {
 
         log.info("aggregateAccount: received {} user(s)", users.size());
         return users;
+    }
+
+    @Override
+    public UserAccountDto createUser(CreateUserRequest request) {
+        String token = fetchToken();
+
+        String url = baseUrl + userCreatePath;
+        log.info("createUser → POST {}", url);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        headers.setBearerAuth(token);
+
+        ResponseEntity<DmsCreateUserApiResponse> response = restTemplate.exchange(
+                url, HttpMethod.POST, new HttpEntity<>(request, headers), DmsCreateUserApiResponse.class);
+
+        DmsCreateUserApiResponse body = response.getBody();
+        if (body == null || !body.isSuccess()) {
+            String msg = body != null ? body.getMessage() : "No response from DMS";
+            throw new IllegalStateException("DMS create user failed: " + msg);
+        }
+
+        UserAccountDto dto = body.toUserAccountDto();
+        log.info("createUser: created user id={}", dto != null ? dto.getId() : "null");
+        return dto;
+    }
+
+    @Override
+    public UserAccountDto updateUser(CreateUserRequest request) {
+        String token = fetchToken();
+
+        String url = baseUrl + userUpdatePath;
+        log.info("updateUser → POST {}", url);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        headers.setBearerAuth(token);
+
+        ResponseEntity<DmsCreateUserApiResponse> response = restTemplate.exchange(
+                url, HttpMethod.POST, new HttpEntity<>(request, headers), DmsCreateUserApiResponse.class);
+
+        DmsCreateUserApiResponse body = response.getBody();
+        if (body == null || !body.isSuccess()) {
+            String msg = body != null ? body.getMessage() : "No response from DMS";
+            throw new IllegalStateException("DMS update user failed: " + msg);
+        }
+
+        UserAccountDto dto = body.toUserAccountDto();
+        log.info("updateUser: updated user id={}", dto != null ? dto.getId() : "null");
+        return dto;
+    }
+
+    @Override
+    public UserAccountDto getUserById(String userId) {
+        String token = fetchToken();
+
+        String url = baseUrl + userDetailPath + "/" + userId.trim();
+        log.info("getUserById → GET {}", url);
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        headers.setBearerAuth(token);
+
+        ResponseEntity<DmsUserDetailApiResponse> response = restTemplate.exchange(
+                url, HttpMethod.GET, new HttpEntity<>(headers), DmsUserDetailApiResponse.class);
+
+        DmsUserDetailApiResponse body = response.getBody();
+        if (body == null || !body.isSuccess()) {
+            String msg = body != null ? body.getMessage() : "No response from DMS";
+            throw new IllegalStateException("DMS get user failed: " + msg);
+        }
+
+        UserAccountDto dto = body.toUserAccountDto();
+        log.info("getUserById: found user id={}", userId);
+        return dto;
     }
 
     // ------------------------------------------------------------------ //
