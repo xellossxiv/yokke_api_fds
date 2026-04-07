@@ -1,6 +1,7 @@
 package com.yokke.api.service;
 
 import com.yokke.api.dto.CreateUserRequest;
+import com.yokke.api.dto.GroupAggregationItemDto;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
 
@@ -55,4 +56,13 @@ public interface DmsService {
      * @return flattened {@link UserAccountDto} of the requested user
      */
     UserAccountDto getUserById(String userId);
+
+    /**
+     * Fetches roles ({@code GET /dms/role}) and group-depts ({@code GET /dms/group-dept})
+     * in parallel, then merges them into a single list.
+     * Role items carry {@code type = "role"}; group-dept items carry {@code type = "group"}.
+     *
+     * @return merged list of {@link GroupAggregationItemDto}
+     */
+    List<GroupAggregationItemDto> aggregateGroup();
 }
