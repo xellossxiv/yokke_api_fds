@@ -3,9 +3,12 @@ package com.yokke.api.controller;
 import com.yokke.api.dto.AggregateAccountResponse;
 import com.yokke.api.dto.ApiResponse;
 import com.yokke.api.dto.CreateUserRequest;
+import com.yokke.api.dto.GroupAggregationItemDto;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
 import com.yokke.api.service.DmsService;
+
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -107,5 +110,21 @@ public class DmsController {
 
         UserAccountDto result = dmsService.getUserById(userId);
         return ResponseEntity.ok(ApiResponse.ok(result, "User retrieved successfully"));
+    }
+
+    /**
+     * 1. Calls {@code POST /dms/auth/login} to obtain a bearer token.
+     * 2. Calls {@code GET /dms/role} and {@code GET /dms/group-dept} concurrently.
+     * 3. Merges results: role items have {@code type = "role"},
+     *    group-dept items have {@code type = "group"}.
+     *
+     * @return merged list of roles and group-dept entries
+     */
+    @GetMapping("/aggregategroup")
+    public ResponseEntity<ApiResponse<List<GroupAggregationItemDto>>> aggregateGroup() {
+        log.info("Received request: GET /dms/aggregategroup");
+
+        List<GroupAggregationItemDto> result = dmsService.aggregateGroup();
+        return ResponseEntity.ok(ApiResponse.ok(result, "Group aggregation successful"));
     }
 }

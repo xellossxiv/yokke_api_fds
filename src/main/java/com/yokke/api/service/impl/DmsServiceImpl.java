@@ -2,8 +2,11 @@ package com.yokke.api.service.impl;
 
 import com.yokke.api.dto.CreateUserRequest;
 import com.yokke.api.dto.DmsCreateUserApiResponse;
+import com.yokke.api.dto.DmsGroupDeptApiResponse;
+import com.yokke.api.dto.DmsRoleApiResponse;
 import com.yokke.api.dto.DmsUserDetailApiResponse;
 import com.yokke.api.dto.DmsUserListApiResponse;
+import com.yokke.api.dto.GroupAggregationItemDto;
 import com.yokke.api.dto.LoginRequest;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
@@ -55,6 +58,12 @@ public class DmsServiceImpl implements DmsService {
 
     @Value("${dms-uat.user-detail-path}")
     private String userDetailPath;
+
+    @Value("${dms-uat.role-path}")
+    private String rolePath;
+
+    @Value("${dms-uat.group-dept-path}")
+    private String groupDeptPath;
 
     // ------------------------------------------------------------------ //
 
@@ -177,6 +186,87 @@ public class DmsServiceImpl implements DmsService {
         UserAccountDto dto = body.toUserAccountDto();
         log.info("getUserById: found user id={}", userId);
         return dto;
+    }
+
+    @Override
+    public List<GroupAggregationItemDto> aggregateGroup() {
+        String token = fetchToken();
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        headers.setBearerAuth(token);
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
+
+        // Fetch roles
+        String roleUrl = baseUrl + rolePath;
+        log.info("aggregateGroup → GET {}", roleUrl);
+        ResponseEntity<DmsRoleApiResponse> roleResponse = restTemplate.exchange(
+                roleUrl, HttpMethod.GET, requestEntity, DmsRoleApiResponse.class);
+
+        // Fetch group-depts
+        String groupDeptUrl = baseUrl + groupDeptPath;
+        log.info("aggregateGroup → GET {}", groupDeptUrl);
+        ResponseEntity<DmsGroupDeptApiResponse> groupDeptResponse = restTemplate.exchange(
+                groupDeptUrl, HttpMethod.GET, requestEntity, DmsGroupDeptApiResponse.class);
+
+        // Map roles → type="role"
+        DmsRoleApiResponse roleBody = roleResponse.getBody();
+        List<GroupAggregationItemDto> roleItems = (roleBody != null
+                && roleBody.getResult() != null
+                && roleBody.getResult().getData() != null)
+                ? roleBody.getResult().getData().stream()
+                        .map(r -> GroupAggregationItemDto.builder()
+                                .type("role")
+                                .id(r.getId())
+                                .name(r.getName())
+                                .description(r.getDescription())
+                                .build())
+                        .toList()
+                : Collections.emptyList();
+
+        // Map group-depts → type="group"
+        DmsGroupDeptApiResponse groupDeptBody = groupDeptResponse.getBody();
+        List<GroupAggregationItemDto> groupItems = (groupDeptBody != null
+                && groupDeptBody.getResult() != null
+                && groupDeptBody.getResult().getData() != null)
+                ? groupDeptBody.getResult().getData().stream()
+                        .map(g -> GroupAggregationItemDto.builder()
+                                .type("group")
+                                .id(g.getId())
+                                .description(g.getDescription())
+                                .createBy(g.getCreateBy())
+                                .createDate(g.getCreateDate())
+                                .updateBy(g.getUpdateBy())
+                                .updateDate(g.getUpdateDate())
+                                .undoId(g.getUndoId())
+                                .status(g.getStatus() != null
+                                        ? new GroupAggregationItemDto.StatusRef(
+                                                g.getStatus().getId(),
+                                                g.getStatus().getName(),
+                                                g.getStatus().getDescription())
+                                        : null)
+                                .group(g.getGroup() != null
+                                        ? new GroupAggregationItemDto.NamedRef(
+                                                g.getGroup().getId(),
+                                                g.getGroup().getName())
+                                        : null)
+                                .dept(g.getDept() != null
+                                        ? new GroupAggregationItemDto.NamedRef(
+                                                g.getDept().getId(),
+                                                g.getDept().getName())
+                                        : null)
+                                .build())
+                        .toList()
+                : Collections.emptyList();
+
+        // Merge: roles first, then group-depts
+        List<GroupAggregationItemDto> merged = new java.util.ArrayList<>();
+        merged.addAll(roleItems);
+        merged.addAll(groupItems);
+
+        log.info("aggregateGroup: {} role(s), {} group-dept(s), {} total",
+                roleItems.size(), groupItems.size(), merged.size());
+        return merged;
     }
 
     // ------------------------------------------------------------------ //
