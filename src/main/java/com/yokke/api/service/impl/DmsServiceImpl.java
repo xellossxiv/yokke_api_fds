@@ -233,6 +233,7 @@ public class DmsServiceImpl implements DmsService {
                         .map(g -> GroupAggregationItemDto.builder()
                                 .type("group")
                                 .id(g.getId())
+                                .name(buildGroupName(g.getGroup(), g.getDept()))
                                 .description(g.getDescription())
                                 .createBy(g.getCreateBy())
                                 .createDate(g.getCreateDate())
@@ -294,6 +295,20 @@ public class DmsServiceImpl implements DmsService {
 
         log.debug("fetchToken: token obtained successfully");
         return result.getToken();
+    }
+
+    /**
+     * Builds the display name for a group-dept item: "{groupName} - {deptName}".
+     * Falls back gracefully if either part is absent.
+     */
+    private String buildGroupName(DmsGroupDeptApiResponse.NamedRef group,
+                                  DmsGroupDeptApiResponse.NamedRef dept) {
+        String groupName = (group != null && group.getName() != null) ? group.getName() : "";
+        String deptName  = (dept  != null && dept.getName()  != null) ? dept.getName()  : "";
+        if (groupName.isBlank() && deptName.isBlank()) return null;
+        if (groupName.isBlank()) return deptName;
+        if (deptName.isBlank())  return groupName;
+        return groupName + " - " + deptName;
     }
 
     /**
