@@ -28,6 +28,27 @@ public class DmsRoleApiResponse {
 
         @JsonProperty("data")
         private List<RoleData> data;
+
+        @JsonProperty("result")
+        private Pagination pagination;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Pagination {
+
+        @JsonProperty("totalPages")
+        private int totalPages;
+
+        @JsonProperty("totalElements")
+        private long totalElements;
+
+        @JsonProperty("page")
+        private int page;
+
+        @JsonProperty("size")
+        private int size;
     }
 
     @Data

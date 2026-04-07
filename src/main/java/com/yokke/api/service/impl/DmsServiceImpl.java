@@ -1,6 +1,7 @@
 package com.yokke.api.service.impl;
 
 import com.yokke.api.dto.CreateUserRequest;
+import com.yokke.api.dto.DmsRawUserDto;
 import com.yokke.api.dto.DmsCreateUserApiResponse;
 import com.yokke.api.dto.DmsGroupDeptApiResponse;
 import com.yokke.api.dto.DmsRoleApiResponse;
@@ -83,31 +84,44 @@ public class DmsServiceImpl implements DmsService {
 
     @Override
     public List<UserAccountDto> aggregateAccount() {
-        // Step 1 – get token
         String token = fetchToken();
-
-        // Step 2 – use token to get all users
-        String url = baseUrl + userPath;
-        log.info("aggregateAccount → GET {}", url);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
         headers.setBearerAuth(token);
+        HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
 
-        ResponseEntity<DmsUserListApiResponse> response = restTemplate.exchange(
-                url, HttpMethod.GET, new HttpEntity<>(headers), DmsUserListApiResponse.class);
+        List<UserAccountDto> users = new java.util.ArrayList<>();
+        int page = 0;
+        int totalPages = 1;
 
-        DmsUserListApiResponse body = response.getBody();
-        if (body == null || body.getResult() == null || body.getResult().getData() == null) {
-            log.warn("aggregateAccount: DMS returned an empty body");
-            return Collections.emptyList();
-        }
+        do {
+            String url = baseUrl + userPath + "?page=" + page + "&size=50";
+            log.info("aggregateAccount → GET {}", url);
 
-        List<UserAccountDto> users = body.getResult().getData().stream()
-                .map(raw -> raw.toUserAccountDto())
-                .toList();
+            ResponseEntity<DmsUserListApiResponse> response = restTemplate.exchange(
+                    url, HttpMethod.GET, requestEntity, DmsUserListApiResponse.class);
 
-        log.info("aggregateAccount: received {} user(s)", users.size());
+            DmsUserListApiResponse body = response.getBody();
+            if (body == null || body.getResult() == null || body.getResult().getData() == null) {
+                log.warn("aggregateAccount: DMS returned an empty body on page {}", page);
+                break;
+            }
+
+            body.getResult().getData().stream()
+                    .map(DmsRawUserDto::toUserAccountDto)
+                    .forEach(users::add);
+
+            DmsUserListApiResponse.Pagination pagination = body.getResult().getPagination();
+            if (pagination != null && pagination.getTotalPages() > 0) {
+                totalPages = pagination.getTotalPages();
+            }
+
+            log.info("aggregateAccount: page {}/{}, {} user(s) so far", page + 1, totalPages, users.size());
+            page++;
+        } while (page < totalPages);
+
+        log.info("aggregateAccount: fetched {} user(s) total", users.size());
         return users;
     }
 
@@ -197,68 +211,84 @@ public class DmsServiceImpl implements DmsService {
         headers.setBearerAuth(token);
         HttpEntity<Void> requestEntity = new HttpEntity<>(headers);
 
-        // Fetch roles
-        String roleUrl = baseUrl + rolePath;
-        log.info("aggregateGroup → GET {}", roleUrl);
-        ResponseEntity<DmsRoleApiResponse> roleResponse = restTemplate.exchange(
-                roleUrl, HttpMethod.GET, requestEntity, DmsRoleApiResponse.class);
+        // Fetch all roles (paginated)
+        List<GroupAggregationItemDto> roleItems = new java.util.ArrayList<>();
+        {
+            int page = 0, totalPages = 1;
+            do {
+                String roleUrl = baseUrl + rolePath + "?page=" + page + "&size=50";
+                log.info("aggregateGroup → GET {}", roleUrl);
+                DmsRoleApiResponse body = restTemplate.exchange(
+                        roleUrl, HttpMethod.GET, requestEntity, DmsRoleApiResponse.class).getBody();
+                if (body != null && body.getResult() != null && body.getResult().getData() != null) {
+                    body.getResult().getData().stream()
+                            .map(r -> GroupAggregationItemDto.builder()
+                                    .type("role")
+                                    .id(r.getId())
+                                    .name(r.getName())
+                                    .description(r.getDescription())
+                                    .build())
+                            .forEach(roleItems::add);
+                    DmsRoleApiResponse.Pagination p = body.getResult().getPagination();
+                    if (p != null && p.getTotalPages() > 0) totalPages = p.getTotalPages();
+                } else {
+                    log.warn("aggregateGroup: empty role body on page {}", page);
+                    break;
+                }
+                log.info("aggregateGroup roles: page {}/{}", page + 1, totalPages);
+                page++;
+            } while (page < totalPages);
+        }
 
-        // Fetch group-depts
-        String groupDeptUrl = baseUrl + groupDeptPath;
-        log.info("aggregateGroup → GET {}", groupDeptUrl);
-        ResponseEntity<DmsGroupDeptApiResponse> groupDeptResponse = restTemplate.exchange(
-                groupDeptUrl, HttpMethod.GET, requestEntity, DmsGroupDeptApiResponse.class);
-
-        // Map roles → type="role"
-        DmsRoleApiResponse roleBody = roleResponse.getBody();
-        List<GroupAggregationItemDto> roleItems = (roleBody != null
-                && roleBody.getResult() != null
-                && roleBody.getResult().getData() != null)
-                ? roleBody.getResult().getData().stream()
-                        .map(r -> GroupAggregationItemDto.builder()
-                                .type("role")
-                                .id(r.getId())
-                                .name(r.getName())
-                                .description(r.getDescription())
-                                .build())
-                        .toList()
-                : Collections.emptyList();
-
-        // Map group-depts → type="group"
-        DmsGroupDeptApiResponse groupDeptBody = groupDeptResponse.getBody();
-        List<GroupAggregationItemDto> groupItems = (groupDeptBody != null
-                && groupDeptBody.getResult() != null
-                && groupDeptBody.getResult().getData() != null)
-                ? groupDeptBody.getResult().getData().stream()
-                        .map(g -> GroupAggregationItemDto.builder()
-                                .type("group")
-                                .id(g.getId())
-                                .name(buildGroupName(g.getGroup(), g.getDept()))
-                                .description(g.getDescription())
-                                .createBy(g.getCreateBy())
-                                .createDate(g.getCreateDate())
-                                .updateBy(g.getUpdateBy())
-                                .updateDate(g.getUpdateDate())
-                                .undoId(g.getUndoId())
-                                .status(g.getStatus() != null
-                                        ? new GroupAggregationItemDto.StatusRef(
-                                                g.getStatus().getId(),
-                                                g.getStatus().getName(),
-                                                g.getStatus().getDescription())
-                                        : null)
-                                .group(g.getGroup() != null
-                                        ? new GroupAggregationItemDto.NamedRef(
-                                                g.getGroup().getId(),
-                                                g.getGroup().getName())
-                                        : null)
-                                .dept(g.getDept() != null
-                                        ? new GroupAggregationItemDto.NamedRef(
-                                                g.getDept().getId(),
-                                                g.getDept().getName())
-                                        : null)
-                                .build())
-                        .toList()
-                : Collections.emptyList();
+        // Fetch all group-depts (paginated)
+        List<GroupAggregationItemDto> groupItems = new java.util.ArrayList<>();
+        {
+            int page = 0, totalPages = 1;
+            do {
+                String groupDeptUrl = baseUrl + groupDeptPath + "?page=" + page + "&size=50";
+                log.info("aggregateGroup → GET {}", groupDeptUrl);
+                DmsGroupDeptApiResponse body = restTemplate.exchange(
+                        groupDeptUrl, HttpMethod.GET, requestEntity, DmsGroupDeptApiResponse.class).getBody();
+                if (body != null && body.getResult() != null && body.getResult().getData() != null) {
+                    body.getResult().getData().stream()
+                            .map(g -> GroupAggregationItemDto.builder()
+                                    .type("group")
+                                    .id(g.getId())
+                                    .name(buildGroupName(g.getGroup(), g.getDept()))
+                                    .description(g.getDescription())
+                                    .createBy(g.getCreateBy())
+                                    .createDate(g.getCreateDate())
+                                    .updateBy(g.getUpdateBy())
+                                    .updateDate(g.getUpdateDate())
+                                    .undoId(g.getUndoId())
+                                    .status(g.getStatus() != null
+                                            ? new GroupAggregationItemDto.StatusRef(
+                                                    g.getStatus().getId(),
+                                                    g.getStatus().getName(),
+                                                    g.getStatus().getDescription())
+                                            : null)
+                                    .group(g.getGroup() != null
+                                            ? new GroupAggregationItemDto.NamedRef(
+                                                    g.getGroup().getId(),
+                                                    g.getGroup().getName())
+                                            : null)
+                                    .dept(g.getDept() != null
+                                            ? new GroupAggregationItemDto.NamedRef(
+                                                    g.getDept().getId(),
+                                                    g.getDept().getName())
+                                            : null)
+                                    .build())
+                            .forEach(groupItems::add);
+                    DmsGroupDeptApiResponse.Pagination p = body.getResult().getPagination();
+                    if (p != null && p.getTotalPages() > 0) totalPages = p.getTotalPages();
+                } else {
+                    log.warn("aggregateGroup: empty group-dept body on page {}", page);
+                    break;
+                }
+                log.info("aggregateGroup group-depts: page {}/{}", page + 1, totalPages);
+                page++;
+            } while (page < totalPages);
+        }
 
         // Merge: roles first, then group-depts
         List<GroupAggregationItemDto> merged = new java.util.ArrayList<>();
