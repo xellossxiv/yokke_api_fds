@@ -47,8 +47,10 @@ public class DmsRawUserDto {
                 .userEmail(userEmail)
                 .status(status != null ? status.getName() : null)
                 .role(role != null ? role.getName() : null)
-                .group(group != null ? group.getName() : null)
-                .dept(dept != null ? dept.getName() : null)
+                .groupId(group != null ? group.getId() : null)
+                .groupName(group != null ? group.getName() : null)
+                .departmentId(dept != null ? dept.getId() : null)
+                .departmentName(dept != null ? dept.getName() : null)
                 .build();
     }
 

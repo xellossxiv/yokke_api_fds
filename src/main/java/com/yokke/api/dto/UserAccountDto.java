@@ -37,11 +37,19 @@ public class UserAccountDto {
     @JsonProperty("role")
     private String role;
 
+    /** Flattened from group.id */
+    @JsonProperty("groupId")
+    private String groupId;
+
     /** Flattened from group.name */
-    @JsonProperty("group")
-    private String group;
+    @JsonProperty("groupName")
+    private String groupName;
+
+    /** Flattened from dept.id */
+    @JsonProperty("departmentId")
+    private String departmentId;
 
     /** Flattened from dept.name */
-    @JsonProperty("dept")
-    private String dept;
+    @JsonProperty("departmentName")
+    private String departmentName;
 }

@@ -224,9 +224,12 @@ public class DmsServiceImpl implements DmsService {
                     body.getResult().getData().stream()
                             .map(r -> GroupAggregationItemDto.builder()
                                     .type("role")
-                                    .id(r.getId())
-                                    .name(r.getName())
-                                    .description(r.getDescription())
+                                    .id(nvl(r.getId()))
+                                    .name(nvl(r.getName()))
+                                    .groupId("")
+                                    .groupName("")
+                                    .departmentId("")
+                                    .departmentName("")
                                     .build())
                             .forEach(roleItems::add);
                     DmsRoleApiResponse.Pagination p = body.getResult().getPagination();
@@ -253,30 +256,12 @@ public class DmsServiceImpl implements DmsService {
                     body.getResult().getData().stream()
                             .map(g -> GroupAggregationItemDto.builder()
                                     .type("group")
-                                    .id(g.getId())
-                                    .name(buildGroupName(g.getGroup(), g.getDept()))
-                                    .description(g.getDescription())
-                                    .createBy(g.getCreateBy())
-                                    .createDate(g.getCreateDate())
-                                    .updateBy(g.getUpdateBy())
-                                    .updateDate(g.getUpdateDate())
-                                    .undoId(g.getUndoId())
-                                    .status(g.getStatus() != null
-                                            ? new GroupAggregationItemDto.StatusRef(
-                                                    g.getStatus().getId(),
-                                                    g.getStatus().getName(),
-                                                    g.getStatus().getDescription())
-                                            : null)
-                                    .group(g.getGroup() != null
-                                            ? new GroupAggregationItemDto.NamedRef(
-                                                    g.getGroup().getId(),
-                                                    g.getGroup().getName())
-                                            : null)
-                                    .dept(g.getDept() != null
-                                            ? new GroupAggregationItemDto.NamedRef(
-                                                    g.getDept().getId(),
-                                                    g.getDept().getName())
-                                            : null)
+                                    .id(nvl(g.getId()))
+                                    .name(nvl(buildGroupName(g.getGroup(), g.getDept())))
+                                    .groupId(g.getGroup() != null ? nvl(g.getGroup().getId()) : "")
+                                    .groupName(g.getGroup() != null ? nvl(g.getGroup().getName()) : "")
+                                    .departmentId(g.getDept() != null ? nvl(g.getDept().getId()) : "")
+                                    .departmentName(g.getDept() != null ? nvl(g.getDept().getName()) : "")
                                     .build())
                             .forEach(groupItems::add);
                     DmsGroupDeptApiResponse.Pagination p = body.getResult().getPagination();
@@ -339,6 +324,11 @@ public class DmsServiceImpl implements DmsService {
         if (groupName.isBlank()) return deptName;
         if (deptName.isBlank())  return groupName;
         return groupName + " - " + deptName;
+    }
+
+    /** Returns the input string, or empty string if null. */
+    private String nvl(String value) {
+        return value != null ? value : "";
     }
 
     /**

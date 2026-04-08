@@ -1,6 +1,6 @@
 package com.yokke.api.dto;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -11,51 +11,31 @@ import lombok.NoArgsConstructor;
  * <p>
  * Items sourced from {@code /dms/role} have {@code type = "role"}.
  * Items sourced from {@code /dms/group-dept} have {@code type = "group"}.
- * Fields that do not apply to a given type are omitted (null-excluded).
  */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@JsonInclude(JsonInclude.Include.NON_NULL)
 public class GroupAggregationItemDto {
 
-    /** Item type: {@code "role"} or {@code "group"} */
+    @JsonProperty("id")
+    private String id;
+
+    @JsonProperty("name")
+    private String name;
+
+    @JsonProperty("type")
     private String type;
 
-    // ── Fields common to both ────────────────────────────────────────────── //
+    @JsonProperty("groupId")
+    private String groupId;
 
-    private String id;
-    private String name;
-    private String description;
+    @JsonProperty("groupName")
+    private String groupName;
 
-    // ── Group-dept only fields ────────────────────────────────────────────── //
+    @JsonProperty("departmentId")
+    private String departmentId;
 
-    private String createBy;
-    private String createDate;
-    private String updateBy;
-    private String updateDate;
-    private StatusRef status;
-    private NamedRef group;
-    private NamedRef dept;
-    private String undoId;
-
-    // ── Nested types ─────────────────────────────────────────────────────── //
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class StatusRef {
-        private String id;
-        private String name;
-        private String description;
-    }
-
-    @Data
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class NamedRef {
-        private String id;
-        private String name;
-    }
+    @JsonProperty("departmentName")
+    private String departmentName;
 }

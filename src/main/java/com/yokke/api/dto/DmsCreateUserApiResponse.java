@@ -36,8 +36,10 @@ public class DmsCreateUserApiResponse {
                 .userEmail(result.getUserEmail())
                 .status(result.isActive() ? "active" : "inactive")
                 .role(result.getRole() != null ? result.getRole().getName() : null)
-                .group(result.getGroup() != null ? result.getGroup().getName() : null)
-                .dept(result.getDept() != null ? result.getDept().getName() : null)
+                .groupId(result.getGroup() != null ? result.getGroup().getId() : null)
+                .groupName(result.getGroup() != null ? result.getGroup().getName() : null)
+                .departmentId(result.getDept() != null ? result.getDept().getId() : null)
+                .departmentName(result.getDept() != null ? result.getDept().getName() : null)
                 .build();
     }
 
