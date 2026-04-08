@@ -3,6 +3,7 @@ package com.yokke.api.controller;
 import com.yokke.api.dto.AggregateAccountResponse;
 import com.yokke.api.dto.ApiResponse;
 import com.yokke.api.dto.CreateUserRequest;
+import com.yokke.api.dto.GetUserByIdRequest;
 import com.yokke.api.dto.GroupAggregationItemDto;
 import com.yokke.api.dto.LoginResponse;
 import com.yokke.api.dto.UserAccountDto;
@@ -13,7 +14,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -104,11 +104,11 @@ public class DmsController {
      * @param userId the DMS user ID
      * @return the user account (flattened)
      */
-    @GetMapping("/user/detail/{userId}")
-    public ResponseEntity<ApiResponse<UserAccountDto>> getUserById(@PathVariable String userId) {
-        log.info("Received request: GET /dms/user/detail/{}", userId);
+    @PostMapping("/user/detail")
+    public ResponseEntity<ApiResponse<UserAccountDto>> getUserById(@RequestBody GetUserByIdRequest request) {
+        log.info("Received request: POST /dms/user/detail, userId={}", request.getUserId());
 
-        UserAccountDto result = dmsService.getUserById(userId);
+        UserAccountDto result = dmsService.getUserById(request.getUserId());
         return ResponseEntity.ok(ApiResponse.ok(result, "User retrieved successfully"));
     }
 
