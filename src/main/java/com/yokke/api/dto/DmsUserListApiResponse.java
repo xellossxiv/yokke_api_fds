@@ -43,6 +43,7 @@ public class DmsUserListApiResponse {
         @JsonProperty("data")
         private List<DmsRawUserDto> data;
                 @JsonProperty("result")
+
         private Pagination pagination;
     }
 
