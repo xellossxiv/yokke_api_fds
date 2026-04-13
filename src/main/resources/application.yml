@@ -5,6 +5,10 @@
 spring:
   application:
     name: api-yokke
+  security:
+    user:
+      name: fdsuser
+      password: apifds2026!
 
 server:
   port: 8080
@@ -27,6 +31,17 @@ dms:
     # Set to true to skip SSL certificate validation (self-signed certs).
     # IMPORTANT: Set to false in production and configure a proper TrustStore.
     skip-verify: true
+
+# -------------------------------------------------------
+# FDS Settings
+# -------------------------------------------------------
+fds:
+  base-url: https://172.16.54.49
+  auth:
+    login-path: /fds/api/auth/login
+    username: dwi.putra
+    password: "1ebx^'axoejTzif~"
+  user-account-path: /fds/api/user-account
 
 # -------------------------------------------------------
 # DMS UAT Settings
